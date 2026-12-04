@@ -5,6 +5,7 @@ final class HistoryService {
     static let shared = HistoryService()
 
     private(set) var items: [ClipboardItem] = []
+    var onCapture: (() -> Void)?
     private var lastChangeCount: Int = NSPasteboard.general.changeCount
     private var timer: Timer?
     private let maxItems = 50
@@ -23,12 +24,13 @@ final class HistoryService {
         self.timer = timer
     }
 
-    private func checkPasteboard() {
+    func checkPasteboard() {
         let changeCount = NSPasteboard.general.changeCount
         guard changeCount != lastChangeCount else { return }
         lastChangeCount = changeCount
         guard let item = ClipboardItem.fromPasteboard() else { return }
         insert(item)
+        onCapture?()
     }
 
     private func insert(_ item: ClipboardItem) {
@@ -36,8 +38,7 @@ final class HistoryService {
             let existing = items.remove(at: index)
             // Same text, but keep the newest copy's formatting. Pinned entries keep their
             // place; unpinned ones move to the top.
-            var updated = item
-            updated.pinned = existing.pinned
+            let updated = item.preservingIdentity(of: existing)
             items.insert(updated, at: existing.pinned ? index : pinnedCount)
         } else {
             items.insert(item, at: pinnedCount)

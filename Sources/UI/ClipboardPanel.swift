@@ -31,6 +31,7 @@ final class ClipboardPanel: NSPanel {
         isOpaque = false
         hasShadow = true
         setupUI()
+        HistoryService.shared.onCapture = { [weak self] in self?.refreshHistory() }
     }
 
     override var canBecomeKey: Bool { true }
@@ -168,6 +169,7 @@ final class ClipboardPanel: NSPanel {
         if frontmost?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             pasteTarget = frontmost
         }
+        HistoryService.shared.checkPasteboard()
         items = HistoryService.shared.items
         filtered = items
         selectedIndex = 0
@@ -177,6 +179,13 @@ final class ClipboardPanel: NSPanel {
         NSApp.activate(ignoringOtherApps: true)
         makeKeyAndOrderFront(nil)
         makeFirstResponder(searchField)
+    }
+
+    private func refreshHistory() {
+        guard isVisible else { return }
+        let selectedID = filtered.indices.contains(selectedIndex) ? filtered[selectedIndex].id : nil
+        items = HistoryService.shared.items
+        applyFilter(preserving: selectedID)
     }
 
     private func positionOnActiveScreen() {
@@ -251,12 +260,22 @@ final class ClipboardPanel: NSPanel {
 
     private func paste(_ item: ClipboardItem) {
         HistoryService.shared.paste(item)
-        // Without Accessibility the item is only placed on the clipboard; focus still returns.
-        let canPaste = HotkeyService.hasAccessibilityAccess && pasteTarget?.isTerminated == false
+        let generation = NSPasteboard.general.changeCount
+        let target = pasteTarget
         dismiss(restoreFocus: true)
-        guard canPaste else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            ClipboardItem.simulatePaste()
+        guard HotkeyService.hasAccessibilityAccess, let target, !target.isTerminated else { return }
+        let pid = target.processIdentifier
+        Task { @MainActor [weak self] in
+            // Give the intended app up to half a second to activate. Deliver only to that PID.
+            for _ in 0..<20 {
+                guard let self, !self.isVisible, !target.isTerminated,
+                      NSPasteboard.general.changeCount == generation else { return }
+                if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
+                    ClipboardItem.simulatePaste(to: pid)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(25))
+            }
         }
     }
 
@@ -267,12 +286,12 @@ final class ClipboardPanel: NSPanel {
         }
     }
 
-    private func applyFilter() {
+    private func applyFilter(preserving id: UUID? = nil) {
         let query = searchField.stringValue.trimmingCharacters(in: .whitespaces)
         filtered = query.isEmpty ? items : items.filter {
             ($0.text ?? $0.preview).localizedCaseInsensitiveContains(query)
         }
-        selectedIndex = 0
+        selectedIndex = id.flatMap { id in filtered.firstIndex { $0.id == id } } ?? 0
         reload()
     }
 }

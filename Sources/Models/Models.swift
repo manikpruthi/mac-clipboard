@@ -32,10 +32,17 @@ struct ClipboardItem: Identifiable {
     enum ItemType: Equatable {
         case text
         case image
+        case files
     }
 
     func contentMatches(_ other: ClipboardItem) -> Bool {
         type == other.type && digest == other.digest
+    }
+
+    func preservingIdentity(of existing: ClipboardItem) -> ClipboardItem {
+        ClipboardItem(id: existing.id, type: type, timestamp: timestamp, pinned: existing.pinned,
+                      text: text, imageData: imageData, imageSize: imageSize, thumbnail: thumbnail,
+                      digest: digest, preview: preview, snapshot: snapshot, byteCount: byteCount)
     }
 
     /// Markers set by password managers and other apps for data that must not be recorded.
@@ -64,6 +71,7 @@ struct ClipboardItem: Identifiable {
         // carry a rendered image alongside the text). The exception is a browser "Copy Image",
         // where the only text is the image's URL.
         let snapshot = snapshot(of: pb)
+        if let item = fileItem(snapshot: snapshot) { return item }
         if hasImage, !hasText || isBareURL(string ?? "") {
             if let item = imageItem(from: pb, snapshot: snapshot) { return item }
         }
@@ -104,6 +112,23 @@ struct ClipboardItem: Identifiable {
               let url = URL(string: trimmed), let scheme = url.scheme?.lowercased()
         else { return false }
         return ["http", "https", "file", "data"].contains(scheme)
+    }
+
+    private static func fileItem(snapshot: [[Representation]]) -> ClipboardItem? {
+        let urls = snapshot.compactMap { reps in
+            reps.first { $0.type == .fileURL }
+                .flatMap { String(data: $0.data, encoding: .utf8) }
+                .flatMap { URL(string: $0) }
+                .flatMap { $0.isFileURL ? $0 : nil }
+        }
+        guard let first = urls.first else { return nil }
+        let names = urls.map(\.lastPathComponent).joined(separator: ", ")
+        let identity = urls.map(\.absoluteString).joined(separator: "\n")
+        return ClipboardItem(id: UUID(), type: .files, timestamp: Date(), pinned: false,
+                             text: nil, imageData: nil, imageSize: nil, thumbnail: nil,
+                             digest: SHA256.hash(data: Data(identity.utf8)),
+                             preview: urls.count == 1 ? first.lastPathComponent : String(names.prefix(200)),
+                             snapshot: snapshot, byteCount: bytes(of: snapshot))
     }
 
     private static func textItem(_ string: String, snapshot: [[Representation]]) -> ClipboardItem {
@@ -166,6 +191,8 @@ struct ClipboardItem: Identifiable {
             return
         }
         switch type {
+        case .files:
+            return // File items always have a concrete snapshot.
         case .text:
             if let text { pb.setString(text, forType: .string) }
         case .image:
@@ -197,14 +224,14 @@ struct ClipboardItem: Identifiable {
     /// Keeps the lazy TIFF provider alive while its pasteboard contents are current.
     @MainActor private static var activeProvider: TIFFProvider?
 
-    static func simulatePaste() {
+    static func simulatePaste(to pid: pid_t) {
         guard let source = CGEventSource(stateID: .hidSystemState) else { return }
         let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true)
         let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false)
         keyDown?.flags = .maskCommand
         keyUp?.flags = .maskCommand
-        keyDown?.post(tap: .cghidEventTap)
-        keyUp?.post(tap: .cghidEventTap)
+        keyDown?.postToPid(pid)
+        keyUp?.postToPid(pid)
     }
 }
 
