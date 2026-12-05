@@ -20,14 +20,24 @@ fi
 SOURCES=()
 while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name '*.swift' | sort)
 
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$BUILD_DIR"
+STAGE="$(mktemp -d "$BUILD_DIR/.build.XXXXXX")"
+STAGED_APP="$STAGE/$BUNDLE_NAME.app"
+PREVIOUS="$STAGE/previous.app"
+cleanup() {
+    if [ -e "$PREVIOUS" ] && [ ! -e "$APP" ]; then
+        mv "$PREVIOUS" "$APP" || return
+    fi
+    rm -rf "$STAGE"
+}
+trap cleanup EXIT
+mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources"
 
 # Compile both architectures in parallel; a release must contain both.
 PIDS=()
 BINARIES=()
 for ARCH in arm64 x86_64; do
-    OUT="$BUILD_DIR/$APP_NAME-$ARCH"
+    OUT="$STAGE/$APP_NAME-$ARCH"
     BINARIES+=("$OUT")
     echo "Compiling ${#SOURCES[@]} Swift files for $ARCH-apple-macos$MIN_MACOS ($MODE)…"
     swiftc -swift-version 6 -sdk "$SDK" -target "$ARCH-apple-macos$MIN_MACOS" "${OPTIMIZATION[@]}" \
@@ -45,18 +55,22 @@ if [ "$FAILED" -ne 0 ]; then
     exit 1
 fi
 
-lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/$APP_NAME"
-rm -rf "${BINARIES[@]}" "$BUILD_DIR"/*.dSYM
+lipo -create "${BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/$APP_NAME"
 
-cp Resources/Info.plist "$APP/Contents/Info.plist"
-printf 'APPL????' > "$APP/Contents/PkgInfo"
+cp Resources/Info.plist "$STAGED_APP/Contents/Info.plist"
+printf 'APPL????' > "$STAGED_APP/Contents/PkgInfo"
 
 # Ad-hoc signatures default to a cdhash requirement, which changes on every build and makes
 # macOS forget the Accessibility grant. Pin the requirement to the bundle identifier instead so
 # the grant survives rebuilds.
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Resources/Info.plist)"
-codesign --force --sign - --requirements "=designated => identifier \"$BUNDLE_ID\"" "$APP"
+codesign --force --sign - --requirements "=designated => identifier \"$BUNDLE_ID\"" "$STAGED_APP"
 
+codesign --verify "$STAGED_APP"
+lipo -info "$STAGED_APP/Contents/MacOS/$APP_NAME"
+if [ -e "$APP" ]; then
+    mv "$APP" "$PREVIOUS"
+fi
+mv "$STAGED_APP" "$APP"
 touch "$BUILD_DIR/.metadata_never_index"
 echo "Built $APP"
-lipo -info "$APP/Contents/MacOS/$APP_NAME"
