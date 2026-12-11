@@ -3,17 +3,29 @@ import AppKit
 @MainActor
 final class HistoryService {
     static let shared = HistoryService()
+    static let defaultMaxItems = 50
+    static let defaultMaxUnpinnedBytes = 200 * 1024 * 1024
 
     private(set) var items: [ClipboardItem] = []
     var onCapture: (() -> Void)?
-    private var lastChangeCount: Int = NSPasteboard.general.changeCount
+    private let pasteboard: NSPasteboard
+    private var lastChangeCount: Int
     private var timer: Timer?
-    private let maxItems = 50
+    private let maxItems: Int
     /// Cap on memory held by unpinned entries; oldest unpinned entries are dropped first.
-    private let maxUnpinnedBytes = 200 * 1024 * 1024
+    private let maxUnpinnedBytes: Int
 
-    private init() {
-        startMonitoring()
+    init(pasteboard: NSPasteboard = .general,
+         maxItems: Int = defaultMaxItems,
+         maxUnpinnedBytes: Int = defaultMaxUnpinnedBytes,
+         monitorPasteboard: Bool = true) {
+        self.pasteboard = pasteboard
+        self.maxItems = maxItems
+        self.maxUnpinnedBytes = maxUnpinnedBytes
+        self.lastChangeCount = pasteboard.changeCount
+        if monitorPasteboard {
+            startMonitoring()
+        }
     }
 
     private func startMonitoring() {
@@ -25,15 +37,15 @@ final class HistoryService {
     }
 
     func checkPasteboard() {
-        let changeCount = NSPasteboard.general.changeCount
+        let changeCount = pasteboard.changeCount
         guard changeCount != lastChangeCount else { return }
         lastChangeCount = changeCount
-        guard let item = ClipboardItem.fromPasteboard() else { return }
+        guard let item = ClipboardItem.fromPasteboard(pasteboard) else { return }
         insert(item)
         onCapture?()
     }
 
-    private func insert(_ item: ClipboardItem) {
+    func insert(_ item: ClipboardItem) {
         if let index = items.firstIndex(where: { $0.contentMatches(item) }) {
             let existing = items.remove(at: index)
             // Same text, but keep the newest copy's formatting. Pinned entries keep their
@@ -67,8 +79,8 @@ final class HistoryService {
     }
 
     func paste(_ item: ClipboardItem) {
-        item.writeToPasteboard()
-        lastChangeCount = NSPasteboard.general.changeCount
+        item.writeToPasteboard(to: pasteboard)
+        lastChangeCount = pasteboard.changeCount
         guard !item.pinned, let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         items.insert(items.remove(at: index), at: pinnedCount)
     }

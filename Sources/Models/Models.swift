@@ -55,11 +55,10 @@ struct ClipboardItem: Identifiable {
     ]
 
     static let maxImageBytes = 25 * 1024 * 1024
-    private static let maxSnapshotBytes = 25 * 1024 * 1024
+    static let maxSnapshotBytes = 25 * 1024 * 1024
     private static let thumbnailPixels = 96
 
-    static func fromPasteboard() -> ClipboardItem? {
-        let pb = NSPasteboard.general
+    static func fromPasteboard(_ pb: NSPasteboard = .general) -> ClipboardItem? {
         let types = Set(pb.types ?? [])
         guard types.isDisjoint(with: ignoredTypes) else { return nil }
 
@@ -183,8 +182,7 @@ struct ClipboardItem: Identifiable {
     }
 
     @MainActor
-    func writeToPasteboard() {
-        let pb = NSPasteboard.general
+    func writeToPasteboard(to pb: NSPasteboard = .general) {
         pb.clearContents()
         if !snapshot.isEmpty {
             restoreSnapshot(to: pb)
