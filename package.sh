@@ -19,7 +19,7 @@ ditto "$APP" "$STAGE/contents/$APP_NAME.app"
 ln -s /Applications "$STAGE/contents/Applications"
 
 DMG_NAME="Clipboard-Win-$VERSION.dmg"
-if diskutil image --help >/dev/null 2>&1; then
+if diskutil image create from --help 2>&1 | grep -q -- '--volumeName'; then
     diskutil image create from --format UDZO --volumeName "$APP_NAME" \
         "$STAGE/contents" "$STAGE/$DMG_NAME" >/dev/null
 else
