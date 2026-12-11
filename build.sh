@@ -33,10 +33,17 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources"
 
-# Compile both architectures in parallel; a release must contain both.
+# Default to Apple Silicon (arm64) only; override with CLIPBOARD_WIN_ARCHS if needed.
+ARCHS_RAW="${CLIPBOARD_WIN_ARCHS:-arm64}"
+read -r -a ARCHS <<< "$ARCHS_RAW"
+if [ "${#ARCHS[@]}" -eq 0 ]; then
+    echo "error: no target architectures specified" >&2
+    exit 1
+fi
+
 PIDS=()
 BINARIES=()
-for ARCH in arm64 x86_64; do
+for ARCH in "${ARCHS[@]}"; do
     OUT="$STAGE/$APP_NAME-$ARCH"
     BINARIES+=("$OUT")
     echo "Compiling ${#SOURCES[@]} Swift files for $ARCH-apple-macos$MIN_MACOS ($MODE)…"
@@ -55,7 +62,11 @@ if [ "$FAILED" -ne 0 ]; then
     exit 1
 fi
 
-lipo -create "${BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/$APP_NAME"
+if [ "${#BINARIES[@]}" -eq 1 ]; then
+    cp "${BINARIES[0]}" "$STAGED_APP/Contents/MacOS/$APP_NAME"
+else
+    lipo -create "${BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/$APP_NAME"
+fi
 
 cp Resources/Info.plist "$STAGED_APP/Contents/Info.plist"
 printf 'APPL????' > "$STAGED_APP/Contents/PkgInfo"
@@ -66,7 +77,7 @@ printf 'APPL????' > "$STAGED_APP/Contents/PkgInfo"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Resources/Info.plist)"
 codesign --force --sign - --requirements "=designated => identifier \"$BUNDLE_ID\"" "$STAGED_APP"
 
-codesign --verify "$STAGED_APP"
+codesign --verify --strict "$STAGED_APP"
 lipo -info "$STAGED_APP/Contents/MacOS/$APP_NAME"
 if [ -e "$APP" ]; then
     mv "$APP" "$PREVIOUS"

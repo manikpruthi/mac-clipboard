@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
 APP_NAME="Clipboard Win"
 BUILD_DIR="${CLIPBOARD_WIN_BUILD_DIR:-$HOME/Library/Caches/ClipboardWinBuild}"
-RELEASE_DIR="release"
+RELEASE_DIR="${CLIPBOARD_WIN_RELEASE_DIR:-release}"
 APP="$BUILD_DIR/$APP_NAME.app"
 
 ./build.sh release
@@ -18,10 +18,17 @@ mkdir "$STAGE/contents"
 ditto "$APP" "$STAGE/contents/$APP_NAME.app"
 ln -s /Applications "$STAGE/contents/Applications"
 
-diskutil image create from --format UDZO --volumeName "$APP_NAME" \
-    "$STAGE/contents" "$STAGE/Clipboard-Win-$VERSION.dmg" >/dev/null
-hdiutil verify "$STAGE/Clipboard-Win-$VERSION.dmg" >/dev/null
-mv -f "$STAGE/Clipboard-Win-$VERSION.dmg" "$RELEASE_DIR/Clipboard-Win-$VERSION.dmg"
+DMG_NAME="Clipboard-Win-$VERSION.dmg"
+if diskutil image --help >/dev/null 2>&1; then
+    diskutil image create from --format UDZO --volumeName "$APP_NAME" \
+        "$STAGE/contents" "$STAGE/$DMG_NAME" >/dev/null
+else
+    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE/contents" \
+        -ov -format UDZO "$STAGE/$DMG_NAME" >/dev/null
+fi
+hdiutil verify "$STAGE/$DMG_NAME" >/dev/null
+mv -f "$STAGE/$DMG_NAME" "$RELEASE_DIR/$DMG_NAME"
+(cd "$RELEASE_DIR" && shasum -a 256 "$DMG_NAME" > SHA256SUMS.txt)
 
 touch "$RELEASE_DIR/.metadata_never_index"
 
