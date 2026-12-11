@@ -1,0 +1,72 @@
+name: Build and Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-package:
+    name: Build, Test, and Package (arm64)
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Apple Silicon runner and toolchain
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -m)" = "arm64"
+          swift --version
+          xcodebuild -version
+
+      - name: Run offline history and limits regressions
+        run: |
+          export CLIPBOARD_WIN_BUILD_DIR="$RUNNER_TEMP/build"
+          ./test.sh
+
+      - name: Build and package Apple Silicon DMG
+        run: |
+          export CLIPBOARD_WIN_BUILD_DIR="$RUNNER_TEMP/build"
+          export CLIPBOARD_WIN_RELEASE_DIR="$RUNNER_TEMP/release"
+          ./package.sh
+
+      - name: Verify DMG, arm64-only binary, ad-hoc signature, and checksum
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="$RUNNER_TEMP/release"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          DMG_PATH="$RELEASE_DIR/Clipboard-Win-$VERSION.dmg"
+          MOUNT_DIR="$RUNNER_TEMP/mount"
+          mkdir -p "$MOUNT_DIR"
+
+          hdiutil verify "$DMG_PATH"
+          hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH"
+          trap 'hdiutil detach "$MOUNT_DIR" >/dev/null 2>&1 || true' EXIT
+
+          APP_PATH="$MOUNT_DIR/Clipboard Win.app"
+          test -d "$APP_PATH"
+          ARCHS="$(lipo -archs "$APP_PATH/Contents/MacOS/ClipboardWin")"
+          echo "Binary architectures: $ARCHS"
+          test "$ARCHS" = "arm64"
+          codesign --verify --strict --verbose=2 "$APP_PATH"
+
+          (cd "$RELEASE_DIR" && shasum -a 256 -c SHA256SUMS.txt)
+          cat "$RELEASE_DIR/SHA256SUMS.txt"
+
+      - name: Upload DMG and checksums artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: clipboard-win-arm64-dmg
+          path: |
+            ${{ runner.temp }}/release/*.dmg
+            ${{ runner.temp }}/release/SHA256SUMS.txt
+          retention-days: 7
+          if-no-files-found: error
