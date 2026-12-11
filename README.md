@@ -20,22 +20,26 @@ Pinned items stay at the top, image entries get thumbnails, and long text trunca
 - **No duplicates** — re-copying the same content moves the existing entry to the top (keeping the newest formatting) instead of cloning it
 - **Hover and selection feedback** with a native accent highlight
 - **Menu bar only** — runs as an `LSUIElement`, no Dock icon
-- **Universal binary** — Apple Silicon and Intel
+- **Apple Silicon (`arm64`) native** — builds for `arm64` by default
 - **Native AppKit** — no web views, no third-party dependencies
 
 ## Install
 
-### Option 1: DMG (easiest)
+### Option 1: GitHub Actions DMG artifact (easiest)
 
-1. Open `release/Clipboard-Win-1.1.0.dmg`
-2. Drag **Clipboard Win.app** into `Applications`
-3. Open it from Applications (right-click → **Open** the first time, since the build is ad-hoc signed)
-4. Grant **Accessibility** and **Input Monitoring** access — see below
+1. Commit and push any changes, then open **Actions → Build and Package → Run workflow** on GitHub (or download the latest **`clipboard-win-arm64-dmg`** artifact from a recent run; artifacts are kept for 7 days).
+2. Unzip the artifact and optionally verify its checksum (`shasum -a 256 -c SHA256SUMS.txt`).
+3. Open `Clipboard-Win-1.1.0.dmg` and drag **Clipboard Win.app** into `Applications`.
+4. Open it from Applications (right-click → **Open** the first time, since the build is ad-hoc signed and not notarized).
+5. Grant **Accessibility** and **Input Monitoring** access — see below.
+
+See [docs/releasing.md](docs/releasing.md) for full CI packaging details and what still requires testing on a physical Mac.
 
 ### Option 2: Build from source
 
 ```bash
-./build.sh release
+./test.sh             # run offline history and limits regression tests (arm64)
+./build.sh release    # builds arm64 Clipboard Win.app
 cp -R "$HOME/Library/Caches/ClipboardWinBuild/Clipboard Win.app" /Applications/
 open "/Applications/Clipboard Win.app"
 ```
@@ -43,7 +47,7 @@ open "/Applications/Clipboard Win.app"
 ### Option 3: Build and package a DMG
 
 ```bash
-./package.sh          # builds universal app, writes release/Clipboard-Win-<version>.dmg
+./package.sh          # builds arm64 app, writes release/Clipboard-Win-<version>.dmg and SHA256SUMS.txt
 ```
 
 ## Permissions
@@ -95,26 +99,31 @@ Pasting writes the stored snapshot back to the pasteboard (falling back to plain
 
 ## Requirements
 
-- macOS 14 or later
+- Apple Silicon Mac (`arm64`), macOS 14 or later
 - Xcode Command Line Tools (`xcode-select --install`) to build; Xcode 16+ also works
-- `package.sh` creates the DMG with `diskutil image create`, which needs a recent macOS that ships `diskutil image`
+- `package.sh` creates the DMG with `diskutil image create` when available and falls back to `hdiutil create` on macOS 15 and earlier
 - Ad-hoc signed (not notarized), so the first launch needs right-click → **Open**
 
 ## Project layout
 
 ```
-clipboard/
+mac-clipboard/
+├── .github/workflows/
+│   └── build-and-package.yml  manual workflow_dispatch CI/packaging on macos-15 (arm64)
 ├── Sources/
-│   ├── App/         AppDelegate (status item, permissions), main.swift
-│   ├── Models/      ClipboardItem — pasteboard capture and paste
-│   ├── Services/    HistoryService, HotkeyService
-│   └── UI/          ClipboardPanel — popup, rows, search, keyboard
-├── Resources/       Info.plist
-├── docs/screenshots/
-├── release/         prebuilt DMG
-├── build.sh         builds a universal .app into ~/Library/Caches/ClipboardWinBuild
-├── package.sh       builds + wraps it in a DMG under release/
-└── LICENSE
+│   ├── App/                   AppDelegate (status item, permissions), main.swift
+│   ├── Models/                ClipboardItem — pasteboard capture and paste
+│   ├── Services/              HistoryService, HotkeyService
+│   └── UI/                    ClipboardPanel — popup, rows, search, keyboard
+├── Tests/                     offline history and limits regression tests
+├── Resources/                 Info.plist
+├── docs/
+│   ├── releasing.md           manual CI workflow, artifact verification, and physical Mac checks
+│   └── screenshots/
+├── AGENTS.md                  repo guidelines and build/test/CI boundaries
+├── build.sh                   builds an arm64 .app into ~/Library/Caches/ClipboardWinBuild
+├── package.sh                 builds + wraps it in a DMG + SHA256SUMS.txt
+└── test.sh                    compiles and runs Tests/HistoryRegressionTests.swift
 ```
 
 ## License
