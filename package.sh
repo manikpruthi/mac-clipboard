@@ -3,9 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-APP_NAME="Clipboard Win"
-BUILD_DIR="${CLIPBOARD_WIN_BUILD_DIR:-$HOME/Library/Caches/ClipboardWinBuild}"
-RELEASE_DIR="${CLIPBOARD_WIN_RELEASE_DIR:-release}"
+APP_NAME="Mac Clipboard"
+BUILD_DIR="${MAC_CLIPBOARD_BUILD_DIR:-${CLIPBOARD_WIN_BUILD_DIR:-$HOME/Library/Caches/MacClipboardBuild}}"
+RELEASE_DIR="${MAC_CLIPBOARD_RELEASE_DIR:-${CLIPBOARD_WIN_RELEASE_DIR:-release}}"
 APP="$BUILD_DIR/$APP_NAME.app"
 
 ./build.sh release
@@ -18,7 +18,7 @@ mkdir "$STAGE/contents"
 ditto "$APP" "$STAGE/contents/$APP_NAME.app"
 ln -s /Applications "$STAGE/contents/Applications"
 
-DMG_NAME="Clipboard-Win-$VERSION.dmg"
+DMG_NAME="Mac-Clipboard-$VERSION.dmg"
 if diskutil image create from --help 2>&1 | grep -q -- '--volumeName'; then
     diskutil image create from --format UDZO --volumeName "$APP_NAME" \
         "$STAGE/contents" "$STAGE/$DMG_NAME" >/dev/null

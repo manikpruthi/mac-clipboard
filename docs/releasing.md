@@ -1,6 +1,6 @@
 # Releasing and Manual CI Packaging
 
-Clipboard Win uses a manual-only GitHub Actions workflow so builds only run when explicitly requested.
+Mac Clipboard uses a manual-only GitHub Actions workflow so builds only run when explicitly requested.
 
 ## Workflow Details
 
@@ -20,19 +20,19 @@ Clipboard Win uses a manual-only GitHub Actions workflow so builds only run when
 
 1. Verifies the runner is `arm64` and prints Swift / Xcode versions.
 2. Runs `./test.sh` — offline Swift 6 regression tests covering password-manager markers (`org.nspasteboard.*`, `com.agilebits.onepassword`), text-vs-image precedence, `dyn.*`/promise snapshot filtering, 25 MB image/snapshot limits, 50-item and 200 MB unpinned history caps, pinned exemptions, deduplication, and pasteboard restore state.
-3. Runs `./package.sh` — builds the `arm64`-only release `.app`, ad-hoc signs it with a designated requirement pinned to `com.manikpruthi.clipboardwin`, creates `Clipboard-Win-<version>.dmg`, verifies the DMG with `hdiutil verify`, and writes `SHA256SUMS.txt`.
+3. Runs `./package.sh` — builds the `arm64`-only release `.app`, ad-hoc signs it with a designated requirement pinned to `com.manikpruthi.macclipboard`, creates `Mac-Clipboard-<version>.dmg`, verifies the DMG with `hdiutil verify`, and writes `SHA256SUMS.txt`.
 4. Mounts the DMG and verifies `lipo -archs` equals `arm64`, `codesign --verify --strict` passes, and `shasum -a 256 -c SHA256SUMS.txt` passes.
-5. Uploads the artifact `clipboard-win-arm64-dmg` (`Clipboard-Win-<version>.dmg` + `SHA256SUMS.txt`) with `retention-days: 7`.
+5. Uploads the artifact `mac-clipboard-arm64-dmg` (`Mac-Clipboard-<version>.dmg` + `SHA256SUMS.txt`) with `retention-days: 7`.
 
 ## Downloading and Installing the Artifact
 
-1. Open the completed run in **Actions → Build and Package** and download **`clipboard-win-arm64-dmg`** (or use `gh run download <run-id> -n clipboard-win-arm64-dmg`).
+1. Open the completed run in **Actions → Build and Package** and download **`mac-clipboard-arm64-dmg`** (or use `gh run download <run-id> -n mac-clipboard-arm64-dmg`).
 2. Verify the checksum in the extracted folder:
    ```bash
    shasum -a 256 -c SHA256SUMS.txt
    ```
-3. Open `Clipboard-Win-<version>.dmg` and drag **Clipboard Win.app** into `/Applications`.
-4. **Ad-hoc signed / not notarized:** The app is ad-hoc signed (`codesign --sign -`) and is **not** signed with a Developer ID certificate or Apple-notarized. On first launch, right-click **Clipboard Win.app** in `/Applications` → **Open** (or allow it under **System Settings → Privacy & Security → Open Anyway**).
+3. Open `Mac-Clipboard-<version>.dmg` and drag **Mac Clipboard.app** into `/Applications`.
+4. **Ad-hoc signed / not notarized:** The app is ad-hoc signed (`codesign --sign -`) and is **not** signed with a Developer ID certificate or Apple-notarized. On first launch, right-click **Mac Clipboard.app** in `/Applications` → **Open** (or allow it under **System Settings → Privacy & Security → Open Anyway**).
 5. Grant **Accessibility** and **Input Monitoring** permissions when prompted.
 
 ## What Still Needs a Physical Mac

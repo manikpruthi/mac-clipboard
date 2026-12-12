@@ -2,9 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="ClipboardWin"
-BUNDLE_NAME="Clipboard Win"
-BUILD_DIR="${CLIPBOARD_WIN_BUILD_DIR:-$HOME/Library/Caches/ClipboardWinBuild}"
+APP_NAME="MacClipboard"
+BUNDLE_NAME="Mac Clipboard"
+BUILD_DIR="${MAC_CLIPBOARD_BUILD_DIR:-${CLIPBOARD_WIN_BUILD_DIR:-$HOME/Library/Caches/MacClipboardBuild}}"
 APP="$BUILD_DIR/$BUNDLE_NAME.app"
 MODE="${1:-debug}"
 
@@ -33,8 +33,8 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources"
 
-# Default to Apple Silicon (arm64) only; override with CLIPBOARD_WIN_ARCHS if needed.
-ARCHS_RAW="${CLIPBOARD_WIN_ARCHS:-arm64}"
+# Default to Apple Silicon (arm64) only.
+ARCHS_RAW="${MAC_CLIPBOARD_ARCHS:-${CLIPBOARD_WIN_ARCHS:-arm64}}"
 read -r -a ARCHS <<< "$ARCHS_RAW"
 if [ "${#ARCHS[@]}" -eq 0 ]; then
     echo "error: no target architectures specified" >&2

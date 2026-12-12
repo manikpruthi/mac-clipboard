@@ -29,13 +29,13 @@ jobs:
 
       - name: Run offline history and limits regressions
         run: |
-          export CLIPBOARD_WIN_BUILD_DIR="$RUNNER_TEMP/build"
+          export MAC_CLIPBOARD_BUILD_DIR="$RUNNER_TEMP/build"
           ./test.sh
 
       - name: Build and package Apple Silicon DMG
         run: |
-          export CLIPBOARD_WIN_BUILD_DIR="$RUNNER_TEMP/build"
-          export CLIPBOARD_WIN_RELEASE_DIR="$RUNNER_TEMP/release"
+          export MAC_CLIPBOARD_BUILD_DIR="$RUNNER_TEMP/build"
+          export MAC_CLIPBOARD_RELEASE_DIR="$RUNNER_TEMP/release"
           ./package.sh
 
       - name: Verify DMG, arm64-only binary, ad-hoc signature, and checksum
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           RELEASE_DIR="$RUNNER_TEMP/release"
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-          DMG_PATH="$RELEASE_DIR/Clipboard-Win-$VERSION.dmg"
+          DMG_PATH="$RELEASE_DIR/Mac-Clipboard-$VERSION.dmg"
           MOUNT_DIR="$RUNNER_TEMP/mount"
           mkdir -p "$MOUNT_DIR"
 
@@ -51,9 +51,11 @@ jobs:
           hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH"
           trap 'hdiutil detach "$MOUNT_DIR" >/dev/null 2>&1 || true' EXIT
 
-          APP_PATH="$MOUNT_DIR/Clipboard Win.app"
+          APP_PATH="$MOUNT_DIR/Mac Clipboard.app"
           test -d "$APP_PATH"
-          ARCHS="$(lipo -archs "$APP_PATH/Contents/MacOS/ClipboardWin")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$APP_PATH/Contents/Info.plist")" = "Mac Clipboard"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")" = "com.manikpruthi.macclipboard"
+          ARCHS="$(lipo -archs "$APP_PATH/Contents/MacOS/MacClipboard")"
           echo "Binary architectures: $ARCHS"
           test "$ARCHS" = "arm64"
           codesign --verify --strict --verbose=2 "$APP_PATH"
@@ -64,7 +66,7 @@ jobs:
       - name: Upload DMG and checksums artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: clipboard-win-arm64-dmg
+          name: mac-clipboard-arm64-dmg
           path: |
             ${{ runner.temp }}/release/*.dmg
             ${{ runner.temp }}/release/SHA256SUMS.txt

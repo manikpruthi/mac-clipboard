@@ -5,21 +5,21 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>ClipboardWin</string>
+    <string>MacClipboard</string>
     <key>CFBundleIconFile</key>
     <string></string>
     <key>CFBundleIdentifier</key>
-    <string>com.manikpruthi.clipboardwin</string>
+    <string>com.manikpruthi.macclipboard</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Clipboard Win</string>
+    <string>Mac Clipboard</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.1.0</string>
+    <string>1.2.0</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -27,8 +27,8 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAccessibilityUsageDescription</key>
-    <string>Clipboard Win needs Accessibility access to detect the Control+Shift+V hotkey and paste the item you pick into the frontmost app.</string>
+    <string>Mac Clipboard needs Accessibility access to detect the Control+Shift+V hotkey and paste the item you pick into the frontmost app.</string>
     <key>NSInputMonitoringUsageDescription</key>
-    <string>Clipboard Win uses Input Monitoring to detect the global Control+Shift+V hotkey.</string>
+    <string>Mac Clipboard uses Input Monitoring to detect the global Control+Shift+V hotkey.</string>
 </dict>
 </plist>

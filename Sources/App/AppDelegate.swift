@@ -11,8 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clipboard Win")
-            button.toolTip = "Clipboard Win (Control+Shift+V)"
+            button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Mac Clipboard")
+            button.toolTip = "Mac Clipboard (Control+Shift+V)"
         }
 
         let menu = NSMenu()
@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissionItem = permission
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Clipboard Win", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Mac Clipboard", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem?.menu = menu
 
         _ = HistoryService.shared

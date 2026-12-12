@@ -45,7 +45,7 @@ final class HotkeyService {
 
     var isRunning: Bool { eventTap != nil }
 
-    private let log = Logger(subsystem: "com.manikpruthi.clipboardwin", category: "hotkey")
+    private let log = Logger(subsystem: "com.manikpruthi.macclipboard", category: "hotkey")
     private var loggedFailure = false
 
     /// Idempotent. On failure, keeps retrying in the background until the tap is created.

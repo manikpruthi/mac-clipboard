@@ -1,8 +1,8 @@
-# Clipboard Win
+# Mac Clipboard
 
 Native macOS menu bar app that brings Windows 11-style clipboard history (`Win+V`) to the Mac. Press **Control+Shift+V** anywhere to open a searchable popup, then pick a text snippet or image to paste into the app you were using.
 
-![Clipboard Win history panel](docs/screenshots/clipboard-panel.png)
+![Mac Clipboard history panel](docs/screenshots/clipboard-panel.png)
 
 Pinned items stay at the top, image entries get thumbnails, and long text truncates cleanly.
 
@@ -27,9 +27,9 @@ Pinned items stay at the top, image entries get thumbnails, and long text trunca
 
 ### Option 1: GitHub Actions DMG artifact (easiest)
 
-1. Commit and push any changes, then open **Actions → Build and Package → Run workflow** on GitHub (or download the latest **`clipboard-win-arm64-dmg`** artifact from a recent run; artifacts are kept for 7 days).
+1. Commit and push any changes, then open **Actions → Build and Package → Run workflow** on GitHub (or download the latest **`mac-clipboard-arm64-dmg`** artifact from a recent run; artifacts are kept for 7 days).
 2. Unzip the artifact and optionally verify its checksum (`shasum -a 256 -c SHA256SUMS.txt`).
-3. Open `Clipboard-Win-1.1.0.dmg` and drag **Clipboard Win.app** into `Applications`.
+3. Open `Mac-Clipboard-1.2.0.dmg` and drag **Mac Clipboard.app** into `Applications`.
 4. Open it from Applications (right-click → **Open** the first time, since the build is ad-hoc signed and not notarized).
 5. Grant **Accessibility** and **Input Monitoring** access — see below.
 
@@ -39,31 +39,33 @@ See [docs/releasing.md](docs/releasing.md) for full CI packaging details and wha
 
 ```bash
 ./test.sh             # run offline history and limits regression tests (arm64)
-./build.sh release    # builds arm64 Clipboard Win.app
-cp -R "$HOME/Library/Caches/ClipboardWinBuild/Clipboard Win.app" /Applications/
-open "/Applications/Clipboard Win.app"
+./build.sh release    # builds arm64 Mac Clipboard.app
+cp -R "$HOME/Library/Caches/MacClipboardBuild/Mac Clipboard.app" /Applications/
+open "/Applications/Mac Clipboard.app"
 ```
 
 ### Option 3: Build and package a DMG
 
 ```bash
-./package.sh          # builds arm64 app, writes release/Clipboard-Win-<version>.dmg and SHA256SUMS.txt
+./package.sh          # builds arm64 app, writes release/Mac-Clipboard-<version>.dmg and SHA256SUMS.txt
 ```
 
 ## Permissions
 
-Clipboard Win installs a session-wide keyboard event tap to catch (and swallow) `Control+Shift+V`, and posts a synthetic `⌘V` when you pick an item. On current macOS this needs two permissions:
+Mac Clipboard installs a session-wide keyboard event tap to catch (and swallow) `Control+Shift+V`, and posts a synthetic `⌘V` when you pick an item. On current macOS this needs two permissions:
 
 - **Accessibility** — to swallow the hotkey and to post the synthetic paste
 - **Input Monitoring** — to receive keyboard events at all
 
 1. On first launch the app shows the macOS prompts for whichever is missing. You can also use the menu bar clipboard icon → **Grant … Access…**, which opens the right Settings pane.
-2. Enable **Clipboard Win** under **System Settings → Privacy & Security → Accessibility** and **→ Input Monitoring**.
+2. Enable **Mac Clipboard** under **System Settings → Privacy & Security → Accessibility** and **→ Input Monitoring**.
 3. No relaunch needed — the app retries every 3 seconds and starts the hotkey as soon as both are granted. The menu item then reads **Permissions Granted ✓**.
 
-`build.sh` pins the ad-hoc code signature's designated requirement to the bundle identifier, so these grants survive rebuilds. Older builds were signed against their exact binary: if the hotkey does nothing after updating, remove **Clipboard Win** from both lists with **−** and add it again.
+`build.sh` pins the ad-hoc code signature's designated requirement to the bundle identifier, so these grants survive rebuilds. Older builds were signed against their exact binary: if the hotkey does nothing after updating, remove **Mac Clipboard** from both lists with **−** and add it again.
 
-To check the hotkey's state, run `log show --info --last 5m --predicate 'subsystem == "com.manikpruthi.clipboardwin"'`.
+**Upgrading from Clipboard Win (1.1.0):** Quit the older app so it does not intercept the same shortcut. Mac Clipboard 1.2.0 uses a new bundle ID, so grant Accessibility and Input Monitoring to Mac Clipboard if prompted.
+
+To check the hotkey's state, run `log show --info --last 5m --predicate 'subsystem == "com.manikpruthi.macclipboard"'`.
 
 ## Usage
 
@@ -85,7 +87,7 @@ Pasting needs Accessibility. Without it the item is still placed on the clipboar
 - `HistoryService` polls `NSPasteboard.general.changeCount` every 250 ms, dedupes by a SHA-256 of the content, and keeps pinned entries above unpinned ones.
 - `ClipboardItem` snapshots every concrete pasteboard representation for faithful re-pasting, stores images as PNG (converting TIFF with ImageIO), records their real pixel size, and pre-renders a 96 px thumbnail once so the list never decodes full images while scrolling.
 - `HotkeyService` creates a `CGEvent` tap, ignores key auto-repeat, re-enables itself when macOS disables the tap on timeout, and retries every few seconds until the tap can be created.
-- `main.swift` sets `NSAutoFillHeuristicsEnabled` to false for this app, so focusing the search field doesn't spawn an extra "AutoFill (Clipboard Win)" helper process.
+- `main.swift` sets `NSAutoFillHeuristicsEnabled` to false for this app, so focusing the search field doesn't spawn an extra "AutoFill (Mac Clipboard)" helper process.
 - `ClipboardPanel` is a borderless `NSPanel` with vibrancy, reusable row and cell views, and a local key monitor for navigation.
 
 Pasting writes the stored snapshot back to the pasteboard (falling back to plain text, or PNG with TIFF created on demand), reactivates the previous frontmost app, then posts a synthetic `⌘V` — so history itself never pollutes the history.
@@ -121,7 +123,7 @@ mac-clipboard/
 │   ├── releasing.md           manual CI workflow, artifact verification, and physical Mac checks
 │   └── screenshots/
 ├── AGENTS.md                  repo guidelines and build/test/CI boundaries
-├── build.sh                   builds an arm64 .app into ~/Library/Caches/ClipboardWinBuild
+├── build.sh                   builds an arm64 .app into ~/Library/Caches/MacClipboardBuild
 ├── package.sh                 builds + wraps it in a DMG + SHA256SUMS.txt
 └── test.sh                    compiles and runs Tests/HistoryRegressionTests.swift
 ```
