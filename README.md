@@ -19,6 +19,7 @@ Pinned items stay at the top, image entries get thumbnails, and long text trunca
 - **Pinning** — `⌘P` or the right-click menu keeps an entry at the top permanently
 - **No duplicates** — re-copying the same content moves the existing entry to the top (keeping the newest formatting) instead of cloning it
 - **Hover and selection feedback** with a native accent highlight
+- **Light on memory** — about 16 MB at idle with an empty history (memory footprint, as Activity Monitor shows it); it grows with what you keep, within the caps above
 - **Menu bar only** — runs as an `LSUIElement`, no Dock icon
 - **Apple Silicon (`arm64`) native** — builds for `arm64` by default
 - **Native AppKit** — no web views, no third-party dependencies
@@ -122,7 +123,6 @@ mac-clipboard/
 ├── docs/
 │   ├── releasing.md           manual CI workflow, artifact verification, and physical Mac checks
 │   └── screenshots/
-├── AGENTS.md                  repo guidelines and build/test/CI boundaries
 ├── build.sh                   builds an arm64 .app into ~/Library/Caches/MacClipboardBuild
 ├── package.sh                 builds + wraps it in a DMG + SHA256SUMS.txt
 └── test.sh                    compiles and runs Tests/HistoryRegressionTests.swift
