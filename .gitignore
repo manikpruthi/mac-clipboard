@@ -1,5 +1,6 @@
 # macOS
 .DS_Store
+.metadata_never_index
 Thumbs.db
 
 # Build / Xcode
@@ -19,6 +20,14 @@ npm-debug.log*
 # Agent / tool files
 AGENTS.md
 CLAUDE.md
+GEMINI.md
+.cursorrules
+.claude/
+.codex/
+.gemini/
+.cursor/
+.agents/
+.commandcode/
 .impeccable/
 
 # /brag launch video output
